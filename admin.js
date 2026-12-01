@@ -1,5 +1,108 @@
-const KEY='herbal-world-demo-v1';const SEED=[{id:'mint',name_ar:'النعناع',name_en:'Mint',scientific_name:'Mentha spicata',family:'الشفوية',category:'عطرية',description:'نبات عشبي عطري معروف بأوراقه الخضراء ورائحته المميزة.',habitat:'ينمو في التربة الرطبة والمناطق المعتدلة.',uses:'يستخدم في الطعام والمشروبات لإضافة النكهة.',safety_notes:'المحتوى تعليمي؛ لا تستخدمه علاجياً دون استشارة مختص.',image_url:'https://images.unsplash.com/photo-1628556270448-4d4e4148e1b1?w=800&auto=format&fit=crop&q=80'},{id:'rosemary',name_ar:'إكليل الجبل',name_en:'Rosemary',scientific_name:'Salvia rosmarinus',family:'الشفوية',category:'عطرية',description:'شجيرة دائمة الخضرة ذات أوراق إبرية عطرية.',habitat:'شجيرة متوسطية تتحمل الجفاف.',uses:'تستعمل في الطهي وتزرع للزينة.',safety_notes:'الزيوت المركزة قد لا تناسب الجميع.',image_url:'https://images.unsplash.com/photo-1515586000433-45406d8e6662?w=800&auto=format&fit=crop&q=80'}];
-const $=s=>document.querySelector(s);let data;try{data=JSON.parse(localStorage.getItem(KEY))||{herbs:SEED,questions:[],ratings:[]}}catch{data={herbs:SEED,questions:[],ratings:[]}}if(!data.herbs?.length)data.herbs=SEED;if(!data.questions)data.questions=[];if(!data.ratings)data.ratings=[];
-const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
-function render(){const pending=data.questions.filter(q=>q.status!=='answered'&&q.status!=='rejected').length;$('#stats').innerHTML=`<div class="stat"><span>الأعشاب في الموسوعة</span><b>${data.herbs.length}</b></div><div class="stat"><span>أسئلة بانتظار المراجعة</span><b>${pending}</b></div><div class="stat"><span>التقييمات المسجلة محلياً</span><b>${data.ratings.length}</b></div>`;$('#herbRows').innerHTML=data.herbs.map(h=>`<tr><td>${esc(h.name_ar)}</td><td>${esc(h.scientific_name||'—')}</td><td>${esc(h.category||'—')}</td><td><div class="row-actions"><button data-edit="${esc(h.id)}">تعديل</button><button class="delete" data-delete="${esc(h.id)}">حذف</button></div></td></tr>`).join('')||'<tr><td colspan="4">لا توجد أعشاب بعد.</td></tr>';$('#questionRows').innerHTML=data.questions.length?data.questions.map((q,i)=>`<article class="question-row"><div><strong>${esc(q.visitor_name||'زائر')}</strong> <span class="status ${q.status==='answered'?'answered':''}">${q.status==='answered'?'تمت الإجابة':q.status==='rejected'?'مرفوض':'بانتظار المراجعة'}</span></div><p>${esc(q.question)}</p>${q.status!=='rejected'?`<textarea data-answer="${i}" placeholder="اكتب إجابة للمراجعة والنشر">${esc(q.answer||'')}</textarea>`:''}<div class="question-actions">${q.status!=='rejected'?`<button data-publish="${i}">حفظ ونشر الإجابة</button>`:''}<button class="reject" data-reject="${i}">إخفاء</button></div></article>`).join(''):'<p style="font-size:12px;color:#778179">لا توجد أسئلة واردة على هذا المتصفح حالياً.</p>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openForm(data.herbs.find(h=>h.id===b.dataset.edit)));document.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const h=data.herbs.find(x=>x.id===b.dataset.delete);if(h&&confirm(`حذف ${h.name_ar} من بيانات هذا المتصفح؟`)){data.herbs=data.herbs.filter(x=>x.id!==h.id);save();toast('تم الحذف محلياً.')}});document.querySelectorAll('[data-publish]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.publish),answer=document.querySelector(`[data-answer="${i}"]`)?.value.trim();if(!answer){toast('أضف إجابة قبل النشر.');return}data.questions[i].answer=answer;data.questions[i].status='answered';save();toast('حُفظت الإجابة محلياً.')} );document.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>{data.questions[Number(b.dataset.reject)].status='rejected';save();toast('تم إخفاء السؤال محلياً.')})}
-const dlg=$('#herbDialog');function openForm(h){$('#herbForm').reset();$('#herbId').value=h?.id||'';$('#dialogTitle').textContent=h?'تعديل عشبة':'إضافة عشبة';['name_ar','name_en','scientific_name','family','category','image_url','description','habitat','uses','safety_notes'].forEach(k=>{const el=$('#'+k);el.value=h?.[k]|| (k==='category'?'عطرية':'')});dlg.showModal()}$('#newHerb').onclick=()=>openForm();$('#closeDialog').onclick=()=>dlg.close();$('#cancelDialog').onclick=()=>dlg.close();$('#herbForm').addEventListener('submit',e=>{e.preventDefault();const id=$('#herbId').value||`herb-${Date.now()}`,h={id};['name_ar','name_en','scientific_name','family','category','image_url','description','habitat','uses','safety_notes'].forEach(k=>h[k]=$('#'+k).value.trim());const ix=data.herbs.findIndex(x=>x.id===id);if(ix>=0)data.herbs[ix]=h;else data.herbs.unshift(h);save();dlg.close();toast('تم الحفظ على هذا المتصفح فقط.')});render();
+const SUPABASE_URL='https://rlppxfjidofufdkogvng.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_Todn-2rmlpNmfcI4qW67QA_gbG_W4Nt';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c]));
+let state={herbs:[],questions:[],ratings:[]};
+
+function toast(message){const el=$('#toast');el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2500)}
+
+async function isAdmin(){
+  const {data,error}=await sb.rpc('is_admin');
+  if(error) throw error;
+  return data===true;
+}
+
+async function loadData(){
+  const [herbs,questions,ratings]=await Promise.all([
+    sb.from('herbs').select('*').order('created_at',{ascending:false}),
+    sb.from('questions').select('*').order('created_at',{ascending:false}),
+    sb.from('ratings').select('*').order('created_at',{ascending:false})
+  ]);
+  for(const r of [herbs,questions,ratings]) if(r.error) throw r.error;
+  state={herbs:herbs.data||[],questions:questions.data||[],ratings:ratings.data||[]};
+  render();
+}
+
+function render(){
+  const pending=state.questions.filter(q=>q.status==='pending').length;
+  $('#stats').innerHTML=`
+    <div class="stat"><span>الأعشاب</span><b>${state.herbs.length}</b></div>
+    <div class="stat"><span>أسئلة قيد الانتظار</span><b>${pending}</b></div>
+    <div class="stat"><span>التقييمات</span><b>${state.ratings.length}</b></div>`;
+
+  $('#herbsList').innerHTML=`<table><thead><tr><th>الاسم</th><th>العلمي</th><th>الفئة</th><th>الإجراءات</th></tr></thead><tbody>
+    ${state.herbs.map(h=>`<tr><td>${esc(h.name_ar)}</td><td>${esc(h.scientific_name)}</td><td>${esc(h.category)}</td>
+    <td><button class="small-btn" data-edit-herb="${esc(h.id)}">تعديل</button> <button class="danger-btn" data-delete-herb="${esc(h.id)}">حذف</button></td></tr>`).join('')||'<tr><td colspan="4">لا توجد أعشاب</td></tr>'}
+  </tbody></table>`;
+
+  $('#questionsList').innerHTML=`<table><thead><tr><th>السؤال</th><th>الحالة</th><th>الإجابة</th><th>الإجراء</th></tr></thead><tbody>
+    ${state.questions.map(q=>`<tr><td>${esc(q.question)}</td><td>${esc(q.status)}</td>
+    <td><textarea data-answer="${esc(q.id)}" rows="3">${esc(q.answer)}</textarea></td>
+    <td><button class="small-btn" data-answer-btn="${esc(q.id)}">حفظ الإجابة</button></td></tr>`).join('')||'<tr><td colspan="4">لا توجد أسئلة</td></tr>'}
+  </tbody></table>`;
+
+  $('#ratingsList').innerHTML=`<table><thead><tr><th>الفكرة</th><th>التصميم</th><th>المحتوى</th><th>التجربة</th><th>التعليق</th></tr></thead><tbody>
+    ${state.ratings.map(r=>`<tr><td>${r.idea_rating||'-'}</td><td>${r.design_rating||'-'}</td><td>${r.content_rating||'-'}</td><td>${r.experience_rating||'-'}</td><td>${esc(r.comment)}</td></tr>`).join('')||'<tr><td colspan="5">لا توجد تقييمات</td></tr>'}
+  </tbody></table>`;
+}
+
+async function showAdmin(user){
+  try{
+    if(!await isAdmin()) throw new Error('هذا الحساب ليس مشرفًا');
+    $('#loginView').hidden=true;
+    $('#adminView').hidden=false;
+    await loadData();
+  }catch(error){
+    await sb.auth.signOut();
+    $('#loginMessage').textContent=error.message||'تعذر التحقق من صلاحية المشرف';
+  }
+}
+
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  $('#loginMessage').textContent='جارٍ تسجيل الدخول...';
+  const {data,error}=await sb.auth.signInWithPassword({email:$('#loginEmail').value.trim(),password:$('#loginPassword').value});
+  if(error){$('#loginMessage').textContent='بيانات الدخول غير صحيحة';return}
+  await showAdmin(data.user);
+});
+
+$('#logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+
+document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');
+  ['herbs','questions','ratings'].forEach(name=>$('#'+name+'Panel').hidden=name!==tab.dataset.tab);
+}));
+
+$('#addHerbBtn').addEventListener('click',()=>{
+  $('#herbForm').reset();$('#herbId').value='';$('#dialogTitle').textContent='إضافة عشبة';$('#herbDialog').showModal();
+});
+$('#closeDialog').addEventListener('click',()=>$('#herbDialog').close());
+
+$('#herbForm').addEventListener('submit',async e=>{
+  e.preventEvent?.();
+  e.preventDefault();
+  const id=$('#herbId').value;
+  const herb={name_ar:$('#name_ar').value.trim(),name_en:$('#name_en').value.trim(),scientific_name:$('#scientific_name').value.trim(),family:$('#family').value.trim(),category:$('#category').value.trim(),image_url:$('#image_url').value.trim(),description:$('#description').value.trim(),uses:$('#uses').value.trim(),safety_notes:$('#safety_notes').value.trim(),updated_at:new Date().toISOString()};
+  const result=id?await sb.from('herbs').update(herb).eq('id',id):await sb.from('herbs').insert(herb);
+  if(result.error){toast(result.error.message);return}
+  $('#herbDialog').close();toast('تم حفظ العشبة');await loadData();
+});
+
+$('#herbsList').addEventListener('click',async e=>{
+  const edit=e.target.closest('[data-edit-herb]');
+  if(edit){const h=state.herbs.find(x=>x.id===edit.dataset.editHerb);if(!h)return;Object.keys(h).forEach(k=>{if($('#'+k))$('#'+k).value=h[k]||''});$('#herbId').value=h.id;$('#dialogTitle').textContent='تعديل عشبة';$('#herbDialog').showModal();}
+  const del=e.target.closest('[data-delete-herb]');
+  if(del&&confirm('هل تريد حذف هذه العشبة؟')){const r=await sb.from('herbs').delete().eq('id',del.dataset.deleteHerb);if(r.error)toast(r.error.message);else{toast('تم الحذف');await loadData()}}
+});
+
+$('#questionsList').addEventListener('click',async e=>{
+  const btn=e.target.closest('[data-answer-btn]');
+  if(!btn)return;
+  const answer=$(`[data-answer="${btn.dataset.answerBtn}"]`).value.trim();
+  const r=await sb.from('questions').update({answer,status:'answered'}).eq('id',btn.dataset.answerBtn);
+  if(r.error)toast(r.error.message);else{toast('تم نشر الإجابة');await loadData()}
+});
+
+sb.auth.getSession().then(({data})=>{if(data.session)showAdmin(data.session.user)});
